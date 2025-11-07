@@ -1,0 +1,4 @@
+edc-digital-clearing-house-catalog:
+  nameOverride: digital-clearing-house
+  postgresql:
+    nameOverride: digital-clearing-house-postgresql
