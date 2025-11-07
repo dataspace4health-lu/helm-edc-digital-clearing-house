@@ -88,10 +88,10 @@ fsGroup: {{ .Values.security.runAsGid | default 0 }}
 {{- end -}}
 
 {{/*
-PostgreSQL Connection  string URI
+MongoDB Connection string URI
 */}}
-{{- define "app.postgresql.connectionstring" -}}
-postgresql://{{ .Values.connectionManager.database.user }}:{{ .Values.connectionManager.database.password }}@{{ .Values.connectionManager.database.host }}:{{ .Values.connectionManager.database.port }}/{{ .Release.Namespace }}_{{ include "app.name" . | replace "-" "_" }}?schema={{ .Values.connectionManager.database.schema }}
+{{- define "app.mongodb.connectionstring" -}}
+mongodb://{{ .Values.mongodb.auth.username }}:{{ .Values.mongodb.auth.password }}@{{ include "app.chartname" . }}-mongodb:27017/{{ .Values.mongodb.auth.database }}
 {{- end -}}
 
 {{/*

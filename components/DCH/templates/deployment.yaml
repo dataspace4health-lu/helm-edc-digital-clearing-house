@@ -45,19 +45,25 @@ spec:
           value: {{ .Values.config.HEALTH_ENDPOINT_PATH | quote }}
         - name: BASE_URL
           value: {{ .Values.config.api.baseUrl | quote }}
-        - name: POSTGRES_USER
-          value: {{ .Values.postgresql.auth.username | quote }}
+        - name: MONGODB_USERNAME
+          value: {{ .Values.mongodb.auth.username | quote }}
         - name: PORT
           value: {{ .Values.config.http.port | quote }}
         - name: BASE_PATH
           value: {{ .Values.config.api.basePath | quote }}
-        - name: POSTGRES_DB
-          value: {{ .Values.postgresql.auth.database | quote }}
-        - name: POSTGRES_PASSWORD
+        - name: MONGODB_DATABASE
+          value: {{ .Values.mongodb.auth.database | quote }}
+        - name: MONGODB_HOST
+          value: "{{ include "app.chartname" . }}-mongodb"
+        - name: MONGODB_PORT
+          value: "27017"
+        - name: MONGODB_PASSWORD
           valueFrom:
             secretKeyRef:
-              name: {{ include "app.chartname" . }}-postgresql
-              key: postgres-password
+              name: {{ include "app.chartname" . }}-mongodb
+              key: mongodb-passwords
+        - name: MONGODB_URI
+          value: "mongodb://$(MONGODB_USERNAME):$(MONGODB_PASSWORD)@$(MONGODB_HOST):$(MONGODB_PORT)/$(MONGODB_DATABASE)"
         {{- if .Values.secretEnv }}
         {{- range $key, $value := .Values.secretEnv }}
           - name: "{{ $key }}"
