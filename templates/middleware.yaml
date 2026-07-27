@@ -1,0 +1,14 @@
+{{- if .Values.ingress.replacePath }}
+# Strip the /clearing-house ingress prefix before forwarding to the Express app
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: {{ include "app.chartname" . }}-replacepathregex
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "app.labels" . | nindent 4 }}
+spec:
+  replacePathRegex:
+    regex: {{ .Values.ingress.replacePath.regex }}
+    replacement: {{ .Values.ingress.replacePath.replacement }}
+{{- end }}

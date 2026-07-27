@@ -1,0 +1,140 @@
+# Default values for digital-clearing-house.
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+name: digital-clearing-house
+replicaCount: 1
+
+image:
+  repository: ds4h-registry:5432/digital-clearing-house
+  pullPolicy: Always
+  # Overrides the image tag whose default is the chart appVersion.
+  tag: "0.0.0"
+
+imagePullSecrets: []
+nameOverride: ""
+
+serviceAccount:
+  create: false
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+
+podSecurityContext: {}
+
+securityContext:
+  allowPrivilegeEscalation: false
+
+service:
+  type: ClusterIP
+  port: 3010
+
+ingress:
+  enabled: true
+  className: ""
+  annotations: {}
+  hosts:
+    - host: dataspace4health.local
+      paths:
+        - path: /clearing-house
+          pathType: Prefix
+  # Traefik replacePathRegex middleware: strips /clearing-house prefix before forwarding
+  replacePath:
+    regex: ^/clearing-house/?(.*)
+    replacement: /${1}
+  tls:
+    - secretName: dataspace4health.local
+      hosts:
+        - dataspace4health.local
+
+resources: {}
+  # limits:
+  #   cpu: 250m
+  #   memory: 256Mi
+  # requests:
+  #   cpu: 100m
+  #   memory: 128Mi
+
+probes:
+  # Liveness — only checks if the process is alive, never touches the DB.
+  # Uses /api/live which always returns 200 as long as Node.js is running.
+  liveness:
+    path: /api/live
+    initialDelaySeconds: 10
+    periodSeconds: 10
+    failureThreshold: 6
+  # Readiness — checks DB connectivity via /api/health (returns 503 if DB is down).
+  # Higher initialDelay gives PostgreSQL time to start on a fresh cluster.
+  readiness:
+    path: /api/health
+    initialDelaySeconds: 30
+    periodSeconds: 15
+    failureThreshold: 20
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 80
+
+nodeSelector: {}
+tolerations: []
+affinity:
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        podAffinityTerm:
+          labelSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values:
+                  - digital-clearing-house
+          topologyKey: "kubernetes.io/hostname"
+
+restartPolicy: Always
+
+# -----------------------------------------------------------------------
+# Application configuration
+# -----------------------------------------------------------------------
+config:
+  # HTTP port the service listens on
+  port: "3010"
+  # Comma-separated allowed CORS origins — use * to allow all
+  allowedOrigins: "*"
+  # Node environment
+  nodeEnv: production
+
+# -----------------------------------------------------------------------
+# Secrets — override with proper values or use an external secrets manager
+# -----------------------------------------------------------------------
+secrets:
+  # PostgreSQL password for the clearing_house user
+  dbPassword: "clearing-house-secret!"
+
+# -----------------------------------------------------------------------
+# PostgreSQL dependency (Bitnami chart)
+# -----------------------------------------------------------------------
+postgresql:
+  enabled: true
+  image:
+    registry: bitnamilegacy
+    repository: postgresql
+    tag: 16.2.0-debian-12-r8
+  auth:
+    username: clearing_house
+    password: "clearing-house-secret!"
+    database: clearing_house
+    postgresPassword: "postgres-secret!"
+  primary:
+    persistence:
+      enabled: true
+      size: 2Gi
+
+# -----------------------------------------------------------------------
+# Global security — allow non-standard (bitnamilegacy) container images
+# -----------------------------------------------------------------------
+global:
+  security:
+    allowInsecureImages: true
